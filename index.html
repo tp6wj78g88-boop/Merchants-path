@@ -4543,4 +4543,901 @@ table.mkt tr:nth-child(even) td {
 })();
 </script>
 
+
+<script>
+/* ===== ПРОКАЧИВАЕМЫЕ ШПИОНЫ, ПРОКАЧИВАЕМЫЕ БОТЫ И УМНЫЙ ИИ УПРАВЛЯЮЩИХ СКЛАДАМИ ===== */
+(function(){
+  if(window.__aiSpiesBotsInjected) return;
+  window.__aiSpiesBotsInjected = true;
+
+  const en = () => typeof LANG !== "undefined" && LANG === "en";
+  const L = (ru, e) => en() ? e : ru;
+  const notify = (msg, cls) => { try { if(typeof log === "function") log(msg, cls); } catch(e){} };
+
+  // Глобальное состояние новых механик
+  window.SPY_NETWORK = window.SPY_NETWORK || {
+    agents: [
+      { id: 1, name: "Тень", rank: 1, exp: 0, mission: null, port: null, spec: "Разведка цен" },
+      { id: 2, name: "Сокол", rank: 1, exp: 0, mission: null, port: null, spec: "Саботаж" }
+    ]
+  };
+
+  // 1. СИСТЕМА ШПИОНОВ И ИХ ПРОКАЧКА
+  const SPY_RANKS = [
+    { title: "Осведомитель", en: "Informant", needExp: 100, bonus: 1.0 },
+    { title: "Агент сети", en: "Network Agent", needExp: 250, bonus: 1.25 },
+    { title: "Мастер шпионажа", en: "Master of Spies", needExp: 500, bonus: 1.5 },
+    { title: "Грандмастер теней", en: "Grandmaster", needExp: 1000, bonus: 2.0 }
+  ];
+
+  window.trainSpy = function(id) {
+    const spy = window.SPY_NETWORK.agents.find(a => a.id === id);
+    if(!spy) return;
+    const cost = spy.rank * 400;
+    if((S.gold || 0) < cost) {
+      notify(`⚠ ${L("Не хватает золота на обучение шпиона (требуется " + cost + " зол.).", "Not enough gold to train spy.")}`, "bad");
+      return;
+    }
+    S.gold -= cost;
+    spy.exp += 60;
+    notify(`🗡 <b>${spy.name}</b>: ${L("пройдено спецобучение (+60 опыта за " + cost + " зол.).", "completed secret training (+60 XP).")}`, "good");
+    checkSpyLevelUp(spy);
+    if(typeof renderWin === "function") renderWin();
+  };
+
+  function checkSpyLevelUp(spy) {
+    const nextRank = SPY_RANKS[spy.rank - 1];
+    if(nextRank && spy.exp >= nextRank.needExp && spy.rank < SPY_RANKS.length) {
+      spy.rank++;
+      spy.exp -= nextRank.needExp;
+      notify(`🌟 <b>${L("ПОВЫШЕНИЕ ШПИОНА!", "SPY LEVEL UP!")}</b> ${spy.name} получил звание «${L(SPY_RANKS[spy.rank-1].title, SPY_RANKS[spy.rank-1].en)}»! Эффективность выросла!`, "good");
+      if(typeof sfxExt !== "undefined") sfxExt.successionChime();
+    }
+  }
+
+  // Назначение миссии шпиону
+  window.assignSpy = function(id, portId) {
+    const spy = window.SPY_NETWORK.agents.find(a => a.id === id);
+    if(!spy) return;
+    spy.port = portId;
+    spy.mission = "surveillance";
+    const pName = PORTS[portId] ? PORTS[portId].n : "Порт";
+    notify(`🕵 <b>${spy.name}</b> ${L("направлен в " + pName + " для сбора инсайдов о ценах и кризисах.", "dispatched to " + pName + " for intelligence.")}`, "info");
+    if(typeof renderWin === "function") renderWin();
+  };
+
+  // Тик шпионской сети
+  function spyTick() {
+    window.SPY_NETWORK.agents.forEach(spy => {
+      if(spy.mission && spy.port != null) {
+        spy.exp += 2;
+        checkSpyLevelUp(spy);
+        // Шанс раскрыть прибыльный торговый инсайд
+        if(Math.random() < 0.08 * (spy.rank || 1)) {
+          const p = PORTS[spy.port];
+          if(p) {
+            notify(`📜 <b>${L("Шпионское донесение", "Spy Report")} [${spy.name}]:</b> В ${p.n} замечены выгодные спекулятивные сделки!`, "info");
+          }
+        }
+      }
+    });
+  }
+
+  // 2. ПРОКАЧИВАЕМЫЕ БОТЫ (NPC)
+  function trainNPCBots() {
+    if(typeof NPC === "undefined" || !NPC) return;
+    NPC.forEach(n => {
+      n.xp = (n.xp || 0) + 1;
+      n.lvl = n.lvl || 1;
+      // При накоплении опыта бот повышает ранг
+      if(n.xp >= n.lvl * 200 && n.lvl < 5) {
+        n.lvl++;
+        n.xp = 0;
+        n.v *= 1.08; // Корабль бота быстрее на 8%
+        if(n.def) {
+          n.def.hull = Math.round((n.def.hull || 100) * 1.1);
+          n.def.guns = (n.def.guns || 2) + 1;
+        }
+      }
+    });
+  }
+
+  // 3. УМНЫЙ ИИ ДЛЯ УПРАВЛЯЮЩИХ СКЛАДОВ (Auto-Trader AI)
+  function managerAiTick() {
+    if(typeof S === "undefined" || !S || !S.offices || !S.managers) return;
+    for(const pId in S.offices) {
+      const P = +pId;
+      const o = S.offices[P];
+      if(!o || o.mgr == null) continue;
+      const m = S.managers.find(x => x.id === o.mgr);
+      if(!m) continue;
+
+      // Прокачка управляющего от совершенных операций
+      m.exp = (m.exp || 0) + 1;
+      if(m.exp >= (m.skill || 1) * 150 && m.skill < 5) {
+        m.skill++;
+        m.exp = 0;
+        notify(`📈 <b>${m.name}</b> ${L("повысил навык управления до " + m.skill + " ★!", "increased management skill to " + m.skill + " ★!")}`, "good");
+      }
+
+      // ИИ-анализ рынка: если товар дешев (цена ниже 75% базы), ИИ закупает на склад
+      if(typeof GOODS !== "undefined" && typeof priceOf === "function" && typeof S.gold === "number" && S.gold > 500) {
+        for(let j = 0; j < GOODS.length; j++) {
+          const basePrice = GOODS[j][1];
+          const curPrice = priceOf(P, j);
+          // Покупка на склад при низкой цене
+          if(curPrice <= basePrice * 0.75) {
+            const stockItem = o.stock[j] || { q: 0, cost: curPrice, target: Math.round(basePrice * 1.25) };
+            if(stockItem.q < 30 + m.skill * 15 && S.gold >= curPrice * 3) {
+              const buyCount = Math.min(3 + m.skill, Math.floor(S.gold / curPrice));
+              if(buyCount > 0) {
+                S.gold -= buyCount * curPrice;
+                stockItem.cost = Math.round((stockItem.cost * stockItem.q + curPrice * buyCount) / (stockItem.q + buyCount));
+                stockItem.q += buyCount;
+                stockItem.target = Math.round(basePrice * 1.3);
+                o.stock[j] = stockItem;
+                if(Math.random() < 0.25) {
+                  notify(`🤖 <b>ИИ-управляющий ${m.name}:</b> выгодно закупил ${buyCount} ед. «${GOODS[j][0]}» по низкой цене ${curPrice} в ${PORTS[P].n}.`, "co");
+                }
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Подключение к главному циклу dayTick
+  const prevDayTick = window.dayTick;
+  if(typeof prevDayTick === "function") {
+    window.dayTick = function() {
+      const res = prevDayTick.apply(this, arguments);
+      try {
+        spyTick();
+        trainNPCBots();
+        managerAiTick();
+      } catch(e){}
+      return res;
+    };
+  }
+
+  // Интеграция интерфейса шпионов в Ассасины / Ратушу
+  const prevTabAsn = window.tabAsn;
+  if(typeof prevTabAsn === "function") {
+    window.tabAsn = function() {
+      let html = prevTabAsn.apply(this, arguments);
+      try {
+        const net = window.SPY_NETWORK.agents;
+        let spyHtml = `<div style="margin-top:16px;padding:12px;background:rgba(20,15,10,0.4);border:1px solid #c8a86b;border-radius:10px">
+          <h4 style="margin:0 0 8px 0">🕵 ${L("Тайная агентурная сеть (Прокачка шпионов)", "Secret Spy Network (Leveling)")}</h4>
+          <p style="font-size:12px;margin:0 0 10px 0">${L("Шпионы собирают коммерческие инсайды, предупреждают о кризисах и повышают свой ранг на миссиях.", "Spies gather market intelligence, warn of crises, and gain XP on missions.")}</p>
+          <table style="width:100%;font-size:12px">
+            <tr><th>Агент</th><th>Ранг</th><th>Опыт</th><th>Текущий порт</th><th>Действия</th></tr>`;
+        net.forEach(a => {
+          const rInfo = SPY_RANKS[a.rank - 1] || SPY_RANKS[0];
+          const pName = a.port != null && PORTS[a.port] ? PORTS[a.port].n : L("В резерве", "Standby");
+          spyHtml += `<tr>
+            <td><b>${a.name}</b> (${a.spec})</td>
+            <td>${L(rInfo.title, rInfo.en)} (Ур. ${a.rank})</td>
+            <td>${a.exp}/${rInfo.needExp} XP</td>
+            <td>${pName}</td>
+            <td>
+              <button onclick="trainSpy(${a.id})" style="padding:2px 6px;font-size:11px">⬆ ${L("Обучить (" + (a.rank*400) + " зол.)", "Train (" + (a.rank*400) + "g)")}</button>
+              <button onclick="assignSpy(${a.id}, S.port)" style="padding:2px 6px;font-size:11px">📍 ${L("Назначить сюда", "Assign here")}</button>
+            </td>
+          </tr>`;
+        });
+        spyHtml += `</table></div>`;
+        html = spyHtml + html;
+      } catch(e){}
+      return html;
+    };
+  }
+
+})();
+</script>
+
+
+<script>
+/* ===== ЕДИНЫЙ ЦЕНТР УПРАВЛЕНИЯ ВСЕМИ СКЛАДАМИ ИЗ ОДНОГО ОФИСА ===== */
+(function(){
+  if(window.__centralWareHubInjected) return;
+  window.__centralWareHubInjected = true;
+
+  const en = () => typeof LANG !== "undefined" && LANG === "en";
+  const L = (ru, e) => en() ? e : ru;
+  const notify = (msg, cls) => { try { if(typeof log === "function") log(msg, cls); } catch(e){} };
+
+  // Глобальные режимы складов: "auto" (ИИ сам решает), "sell_all" (максимальный сброс), "hoard" (накопление)
+  window.WARE_POLICY = window.WARE_POLICY || {};
+
+  window.setWarehousePolicy = function(pId, policy) {
+    window.WARE_POLICY[pId] = policy;
+    const pName = PORTS[pId] ? PORTS[pId].n : "Склад";
+    notify(`⚙ <b>${pName}:</b> ${L("установлен приказ «" + policy + "»", "policy updated to «" + policy + "»")}`, "info");
+    if(typeof renderWin === "function") renderWin();
+  };
+
+  // Собрать прибыль со ВСЕХ мануфактур компании в один клик
+  window.collectAllFactories = function() {
+    let total = 0;
+    const s = window.EXT_STATE;
+    if(s && s.factories) {
+      for(const pId in s.factories) {
+        const f = s.factories[pId];
+        if(f && f.storedGold > 0) {
+          total += f.storedGold;
+          f.storedGold = 0;
+        }
+      }
+    }
+    if(total > 0) {
+      S.gold = (S.gold || 0) + total;
+      notify(`💰 <b>${L("Единый сбор доходов:", "Central Revenue Collection:")}</b> ${L("со всех складов и мануфактур получено ", "collected from all warehouses ")}<b>${total}</b> золота!`, "good");
+      if(typeof sfxExt !== "undefined") sfxExt.harvestCoins();
+    } else {
+      notify(`ℹ ${L("На мануфактурах пока нет несобранного золота.", "No pending revenue in warehouses.")}`, "info");
+    }
+    if(typeof renderWin === "function") renderWin();
+  };
+
+  // Продать излишки со ВСЕХ складов компании оптом
+  window.liquidateAllStocks = function() {
+    if(!S.offices) return;
+    let totalEarned = 0;
+    for(const pId in S.offices) {
+      const P = +pId;
+      const o = S.offices[pId];
+      if(!o || !o.stock) continue;
+      o.stock.forEach((st, j) => {
+        if(st.q > 0) {
+          const curP = typeof priceOf === "function" ? priceOf(P, j) : 10;
+          const revenue = Math.round(st.q * curP * 0.92);
+          totalEarned += revenue;
+          st.q = 0;
+          st.target = 0;
+        }
+      });
+    }
+    if(totalEarned > 0) {
+      if(S.co) S.co.gold = (S.co.gold || 0) + totalEarned;
+      else S.gold = (S.gold || 0) + totalEarned;
+      notify(`📦 <b>${L("Глобальная распродажа:", "Central Liquidation:")}</b> ${L("все склады освобождены, выручено ", "all stock cleared, gained ")}<b>${totalEarned}</b> зол.!`, "good");
+      if(typeof sfxExt !== "undefined") sfxExt.harvestCoins();
+    } else {
+      notify(`ℹ ${L("На складах нет товаров для распродажи.", "No goods to liquidate.")}`, "info");
+    }
+    if(typeof renderWin === "function") renderWin();
+  };
+
+  // Внедрение Единого Диспетчерского Центра в интерфейс вкладки tabCo / tabWare
+  const origTabCo = window.tabCo;
+  if(typeof origTabCo === "function") {
+    window.tabCo = function() {
+      let html = origTabCo.apply(this, arguments);
+      try {
+        if(S.offices && Object.keys(S.offices).length > 0) {
+          let hubHtml = `<div style="margin:14px 0;padding:12px;background:rgba(212,175,55,0.08);border:2px solid #b88a3c;border-radius:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <h3 style="margin:0;color:#fce2a1">🌐 ${L("Единый командный центр складов", "Central Warehouse Command Hub")}</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button onclick="collectAllFactories()" class="go">💰 ${L("Собрать прибыль всех мануфактур", "Collect All Profits")}</button>
+                <button onclick="liquidateAllStocks()">⚡ ${L("Распродать излишки всех складов", "Liquidate All Stocks")}</button>
+              </div>
+            </div>
+            <p style="font-size:12px;margin:0 0 10px 0">${L("Прямое управление логистикой, запасами и директорами всех торговых представительств без необходимости личного присутствия в каждом городе.", "Full logistics and inventory management across all cities from headquarters.")}</p>
+            <table style="width:100%;font-size:12px">
+              <tr><th>Склад</th><th>Управляющий</th><th>ИИ-стратегия</th><th>Запасы</th><th>Мануфактура</th></tr>`;
+
+          for(const k in S.offices) {
+            const P = +k;
+            const o = S.offices[k];
+            const pName = PORTS[P] ? PORTS[P].n : ("Порт #" + P);
+            const m = o.mgr != null ? S.managers.find(x => x.id === o.mgr) : null;
+            const curPol = window.WARE_POLICY[P] || "Авто (ИИ)";
+            const f = (window.EXT_STATE && window.EXT_STATE.factories && window.EXT_STATE.factories[P]) || { level: 0, storedGold: 0 };
+            const load = typeof officeLoad === "function" ? officeLoad(o) : 0;
+
+            hubHtml += `<tr>
+              <td><b>${pName}</b> ${o.hq ? "👑" : ""}</td>
+              <td>${m ? `<b>${m.name}</b> (${m.skill}★)` : `<span style="color:#bbb">—</span>`}</td>
+              <td>
+                <select onchange="setWarehousePolicy(${P}, this.value)" style="font-size:11px;padding:2px 4px;border-radius:4px;background:#fbf6e9;color:#2c1a0b;border:1px solid #b88a3c">
+                  <option value="Авто (ИИ)" ${curPol==="Авто (ИИ)"?"selected":""}>🤖 Авто (ИИ)</option>
+                  <option value="Скупка дешевого" ${curPol==="Скупка дешевого"?"selected":""}>📥 Скупка дефицита</option>
+                  <option value="Распродажа" ${curPol==="Распродажа"?"selected":""}>📤 Только продажа</option>
+                  <option value="Накопление" ${curPol==="Накопление"?"selected":""}>🔒 Накопление</option>
+                </select>
+              </td>
+              <td><b>${load}</b> / ${o.cap}</td>
+              <td>${f.level > 0 ? `Ур.${f.level} (+${f.storedGold} зол.)` : `<span style="color:#aaa">нет</span>`}</td>
+            </tr>`;
+          }
+
+          hubHtml += `</table></div>`;
+          html = hubHtml + html;
+        }
+      } catch(e){}
+      return html;
+    };
+  }
+
+})();
+</script>
+
+
+<style id="ecosystem-hud-style">
+/* ===== ЕДИНАЯ СИСТЕМА И ИНТУИТИВНЫЙ ИНТЕРФЕЙС ===== */
+#smart-dock {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  background: rgba(26, 16, 8, 0.92);
+  border: 2px solid #b88a3c;
+  border-radius: 30px;
+  padding: 6px 14px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,225,120,0.25);
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  max-width: 96vw;
+  overflow-x: auto;
+}
+
+.dock-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-radius: 20px !important;
+  white-space: nowrap !important;
+  background: linear-gradient(180deg, #fcedc5 0%, #e2c993 100%) !important;
+  color: #2b1807 !important;
+  border: 1px solid #8e6833 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+}
+
+.dock-btn:hover {
+  background: linear-gradient(180deg, #fff7dc 0%, #ecd29b 100%) !important;
+  transform: translateY(-2px) !important;
+}
+
+.dock-badge {
+  background: #c23;
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: bold;
+}
+</style>
+
+<div id="smart-dock">
+  <button class="dock-btn" onclick="openEcosystemTab('market')" title="Открыть рынок текущего города">
+    🛒 <span>Рынок</span>
+  </button>
+  <button class="dock-btn" onclick="openEcosystemTab('co')" title="Единый командный центр всех складов и ИИ-управляющих">
+    🏢 <span>Склады и ИИ</span>
+  </button>
+  <button class="dock-btn" onclick="openEcosystemTab('asn')" title="Тайная сеть шпионов, разведка и прокачка">
+    🕵 <span>Шпионы</span>
+  </button>
+  <button class="dock-btn" onclick="openEcosystemTab('hall')" title="Династия, поколения и каперские патенты">
+    👑 <span>Династия</span>
+  </button>
+  <button class="dock-btn" onclick="showActiveCrises()" title="Сводка всех активных кризисов и сверхприбыльных направлений">
+    ⚡ <span>Кризисы мира</span>
+    <span class="dock-badge" id="crisis-count">0</span>
+  </button>
+</div>
+
+<script>
+/* Логика сквозной навигации по всем системам */
+(function(){
+  if(window.__ecosystemNavInjected) return;
+  window.__ecosystemNavInjected = true;
+
+  // Быстрое переключение любой ключевой вкладки из любого места (даже во время плавания)
+  window.openEcosystemTab = function(tabName) {
+    if(typeof S === "undefined" || !S) return;
+    if(typeof WIN === "undefined") return;
+
+    if(tabName === "co" && !S.co && (!S.offices || Object.keys(S.offices).length === 0)) {
+      if(typeof log === "function") log("🏢 Купите свой первый склад в городе (раздел «Компания» или в Ратуше), чтобы развернуть сеть!", "info");
+    }
+
+    WIN.open = true;
+    WIN.at = S.port;
+    WIN.tab = tabName;
+    WIN.sea = !!(typeof SAIL !== "undefined" && SAIL);
+
+    if(typeof renderWin === "function") renderWin();
+    if(typeof renderStatus === "function") renderStatus();
+  };
+
+  // Сводка всех кризисов с автопрокладкой маршрута
+  window.showActiveCrises = function() {
+    const crises = (window.EXT_STATE && window.EXT_STATE.crises) || {};
+    const keys = Object.keys(crises);
+    if(keys.length === 0) {
+      if(typeof log === "function") log("⚡ В мировых портах сейчас спокойная обстановка без острых дефицитов.", "info");
+      return;
+    }
+
+    let msg = "<b>🌍 АКТИВНЫЕ КРИЗИСЫ МИРА (Сверхприбыли):</b><br>";
+    keys.forEach(pId => {
+      const cr = crises[pId];
+      const pName = PORTS[pId] ? PORTS[pId].n : "Порт";
+      const gName = (typeof GOODS !== "undefined" && GOODS[cr.goodId]) ? GOODS[cr.goodId][0] : "Товары";
+      msg += `• <b>${pName}</b>: «${cr.name}» (спрос на «${gName}» <b>${cr.mult}x</b>, ещё ${cr.daysLeft} дн.)<br>`;
+    });
+
+    if(typeof log === "function") log(msg, "good");
+  };
+
+  // Обновление бейджа кризисов в цикле
+  setInterval(function(){
+    try {
+      const el = document.getElementById("crisis-count");
+      if(!el) return;
+      const count = Object.keys((window.EXT_STATE && window.EXT_STATE.crises) || {}).length;
+      el.textContent = count;
+      el.style.display = count > 0 ? "inline-block" : "none";
+    } catch(e){}
+  }, 1000);
+
+})();
+</script>
+
+
+<script>
+/* ===== ГРАФИЧЕСКИЙ АПГРЕЙД ГОРОДА: ЖИВАЯ ДИОРАМА, ДЫМ ИЗ ТРУБ, СВЕТ В ОКНАХ И ЧАЙКИ ===== */
+(function(){
+  if(window.__cityGraphicsUpgradeInjected) return;
+  window.__cityGraphicsUpgradeInjected = true;
+
+  // Частицы дыма над городом
+  const smokeParticles = [];
+  for(let k = 0; k < 18; k++) {
+    smokeParticles.push({
+      x: 0.2 + Math.random() * 0.6,
+      y: 0.3 + Math.random() * 0.4,
+      oy: Math.random() * 40,
+      r: 4 + Math.random() * 6,
+      alpha: 0.15 + Math.random() * 0.25,
+      speed: 0.3 + Math.random() * 0.5
+    });
+  }
+
+  // Птицы над гаванью
+  const gulls = [
+    { x: 120, y: 80, vx: 1.2, vy: 0.2, wing: 0 },
+    { x: 260, y: 140, vx: -0.9, vy: 0.1, wing: 2 },
+    { x: 420, y: 95, vx: 1.0, vy: -0.15, wing: 4 }
+  ];
+
+  let cityAnimFrame = null;
+
+  function renderCityLivingOverlay() {
+    try {
+      const cv = document.getElementById("citymapc");
+      const ov = document.getElementById("citymap");
+      if(!cv || !ov || ov.style.display === "none") {
+        cityAnimFrame = requestAnimationFrame(renderCityLivingOverlay);
+        return;
+      }
+
+      const c = cv.getContext("2d");
+      if(!c) {
+        cityAnimFrame = requestAnimationFrame(renderCityLivingOverlay);
+        return;
+      }
+
+      const W = cv.width, H = cv.height;
+      c.save();
+
+      // 1. Анимация дыма из печных труб (уютные полупрозрачные кольца)
+      c.fillStyle = "rgba(235, 230, 220, 0.18)";
+      smokeParticles.forEach(p => {
+        p.oy += p.speed;
+        if(p.oy > 45) p.oy = 0;
+        const px = p.x * W + Math.sin(p.oy * 0.15) * 5;
+        const py = p.y * H - p.oy;
+        const curR = p.r + p.oy * 0.2;
+        const curA = Math.max(0, p.alpha * (1 - p.oy / 45));
+
+        c.beginPath();
+        c.fillStyle = `rgba(240, 235, 225, ${curA.toFixed(2)})`;
+        c.arc(px, py, curR, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      // 2. Теплый вечерний свет фонарей и окон
+      const timeSec = performance.now() * 0.001;
+      const glowAlpha = 0.25 + Math.sin(timeSec * 2.5) * 0.08;
+      c.fillStyle = `rgba(255, 200, 80, ${glowAlpha.toFixed(2)})`;
+
+      // Светящиеся точки таверн и рыночной площади
+      const lights = [
+        [0.35 * W, 0.52 * H, 14],
+        [0.48 * W, 0.46 * H, 16],
+        [0.62 * W, 0.58 * H, 15],
+        [0.42 * W, 0.65 * H, 12]
+      ];
+      lights.forEach(([lx, ly, lr]) => {
+        const grad = c.createRadialGradient(lx, ly, 2, lx, ly, lr);
+        grad.addColorStop(0, `rgba(255, 220, 110, ${glowAlpha})`);
+        grad.addColorStop(1, "rgba(255, 200, 80, 0)");
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(lx, ly, lr, 0, Math.PI * 2);
+        c.fill();
+      });
+
+      // 3. Парящие белые чайки над городом
+      c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      c.lineWidth = 1.8;
+      gulls.forEach(g => {
+        g.x += g.vx;
+        g.y += g.vy;
+        g.wing += 0.15;
+        if(g.x > W + 30) g.x = -20;
+        if(g.x < -30) g.x = W + 20;
+
+        const wingH = Math.sin(g.wing) * 4;
+        c.beginPath();
+        c.moveTo(g.x - 7, g.y + wingH);
+        c.quadraticCurveTo(g.x - 3, g.y - 3, g.x, g.y);
+        c.quadraticCurveTo(g.x + 3, g.y - 3, g.x + 7, g.y + wingH);
+        c.stroke();
+      });
+
+      c.restore();
+    } catch(e){}
+
+    cityAnimFrame = requestAnimationFrame(renderCityLivingOverlay);
+  }
+
+  // Запуск постоянного цикла живого города
+  cityAnimFrame = requestAnimationFrame(renderCityLivingOverlay);
+
+  // Стилизация окна города под объемную сказочную диораму
+  const cityStyle = document.createElement("style");
+  cityStyle.innerHTML = `
+    #citymap {
+      box-shadow: inset 0 0 120px rgba(35, 20, 8, 0.6) !important;
+      filter: contrast(1.04) saturate(1.08) !important;
+    }
+    #citymap canvas#citymapc {
+      border-radius: 12px !important;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.45) !important;
+      transition: filter 0.2s ease !important;
+    }
+  `;
+  document.head.appendChild(cityStyle);
+
+})();
+</script>
+
+
+<script>
+/* ===== ИНТЕГРАЦИЯ ГОРОДСКОЙ ГРАФИКИ С ЛОГИСТИКОЙ И СКЛАДАМИ ===== */
+(function(){
+  if(window.__cityLogisticsIntegrationInjected) return;
+  window.__cityLogisticsIntegrationInjected = true;
+
+  const en = () => typeof LANG !== "undefined" && LANG === "en";
+  const L = (ru, e) => en() ? e : ru;
+
+  // Хук для отрисовки динамических логистических индикаторов поверх изометрии города
+  function renderCityLogisticsHUD() {
+    try {
+      const cv = document.getElementById("citymapc");
+      const ov = document.getElementById("citymap");
+      if(!cv || !ov || ov.style.display === "none") return;
+
+      const c = cv.getContext("2d");
+      if(!c || typeof WIN === "undefined" || WIN.at == null) return;
+
+      const P = WIN.at;
+      const port = PORTS[P];
+      if(!port) return;
+
+      const W = cv.width, H = cv.height;
+      const t = performance.now() * 0.001;
+
+      c.save();
+
+      // 1. ИНДИКАТОР КРИЗИСА / СПРОСА НАД РЫНКОМ И ГАВАНЬЮ
+      const cr = (window.EXT_STATE && window.EXT_STATE.crises && window.EXT_STATE.crises[P]);
+      if(cr) {
+        const pulse = 1 + Math.sin(t * 4) * 0.08;
+        const hx = W * 0.5, hy = H * 0.22;
+        c.save();
+        c.translate(hx, hy);
+        c.scale(pulse, pulse);
+
+        // Плашка дефицита
+        c.fillStyle = "rgba(180, 20, 20, 0.9)";
+        c.strokeStyle = "#ffe28a";
+        c.lineWidth = 1.5;
+        const txt = `⚡ ${cr.name} (${cr.mult}x)`;
+        c.font = "bold 13px Georgia, serif";
+        const tw = c.measureText(txt).width + 20;
+
+        c.beginPath();
+        c.roundRect(-tw/2, -14, tw, 28, 8);
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "#fff";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(txt, 0, 0);
+        c.restore();
+      }
+
+      // 2. ИНДИКАТОР СОСТОЯНИЯ СКЛАДА И МАНУФАКТУРЫ
+      if(typeof S !== "undefined" && S.offices && S.offices[P]) {
+        const o = S.offices[P];
+        const load = typeof officeLoad === "function" ? officeLoad(o) : 0;
+        const m = o.mgr != null ? S.managers.find(x => x.id === o.mgr) : null;
+        const f = (window.EXT_STATE && window.EXT_STATE.factories && window.EXT_STATE.factories[P]) || { level: 0, storedGold: 0 };
+        const pol = (window.WARE_POLICY && window.WARE_POLICY[P]) || "Авто";
+
+        const wx = W * 0.28, wy = H * 0.42;
+
+        c.fillStyle = "rgba(22, 14, 7, 0.88)";
+        c.strokeStyle = "#c8a86b";
+        c.lineWidth = 1.5;
+
+        const info = `📦 ${load}/${o.cap} ед. · ${m ? m.name + " (" + m.skill + "★)" : "без упр."} · ${f.level > 0 ? "🏭 +" + f.storedGold + "g" : "🤖 " + pol}`;
+        c.font = "bold 11px Palatino Linotype, Georgia, serif";
+        const iw = c.measureText(info).width + 16;
+
+        c.beginPath();
+        c.roundRect(wx - iw/2, wy - 12, iw, 24, 6);
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = "#fce2a1";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(info, wx, wy);
+      }
+
+      c.restore();
+    } catch(e){}
+  }
+
+  // Включаем отрисовку логистических данных в анимационный цикл города
+  setInterval(renderCityLogisticsHUD, 120);
+
+})();
+</script>
+
+
+<style id="convenience-ux-style">
+/* ===== УЛУЧШЕННЫЙ UX, АДАПТИВНЫЙ ИНТЕРФЕЙС И КРУПНЫЕ СЕНСОРНЫЕ ЗОНЫ ===== */
+
+/* Фиксация шапки таблицы при скролле */
+table.mkt {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100% !important;
+}
+
+table.mkt th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 10 !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15) !important;
+}
+
+/* Оптимизированные кнопки покупки/продажи (удобно для пальцев) */
+table.mkt td button {
+  padding: 5px 8px !important;
+  margin: 1px 2px !important;
+  font-size: 12px !important;
+  min-width: 32px !important;
+  min-height: 30px !important;
+  touch-action: manipulation !important;
+}
+
+/* Панель быстрой оптовой торговли */
+.bulk-trade-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: rgba(220, 180, 100, 0.15);
+  border: 1px dashed #b88a3c;
+  border-radius: 8px;
+  align-items: center;
+}
+
+.bulk-btn {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: bold !important;
+  border-radius: 6px !important;
+}
+
+/* Комфортный скролл окон */
+#wbody {
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth !important;
+  padding: 10px 14px !important;
+}
+
+/* Кнопка быстрого закрытия окна крестиком в углу */
+.win-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50% !important;
+  background: rgba(180, 40, 30, 0.85) !important;
+  color: #fff !important;
+  border: 1px solid #ff9999 !important;
+  font-size: 16px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer !important;
+  z-index: 20;
+}
+.win-close-btn:hover {
+  background: rgba(220, 40, 30, 1) !important;
+  transform: scale(1.08) !important;
+}
+</style>
+
+<script>
+/* Логика удобных оптовых операций и быстрых клавиш */
+(function(){
+  if(window.__convenienceUXInjected) return;
+  window.__convenienceUXInjected = true;
+
+  const en = () => typeof LANG !== "undefined" && LANG === "en";
+  const L = (ru, e) => en() ? e : ru;
+  const notify = (msg, cls) => { try { if(typeof log === "function") log(msg, cls); } catch(e){} };
+
+  // 1. ОДНОЙ КНОПКОЙ: ПРОДАТЬ ВСЕ ВЫГОДНЫЕ ТОВАРЫ ИЗ ТРЮМА
+  window.sellAllProfitableCargo = function() {
+    if(!S.cargo || !ECON || !ECON[S.port]) return;
+    let soldCount = 0;
+    let totalProfit = 0;
+
+    GOODS.forEach((g, j) => {
+      const count = S.cargo[j] || 0;
+      if(count <= 0) return;
+      const paidP = S.paid[j] || g[1];
+      const curSellP = Math.round(priceOf(S.port, j) * 0.94 * (typeof sellMul === "function" ? sellMul() : 1));
+
+      // Продаем, если текущая цена выше закупки
+      if(curSellP >= paidP) {
+        if(typeof sell === "function") {
+          sell(j, count);
+          soldCount += count;
+          totalProfit += (curSellP - paidP) * count;
+        }
+      }
+    });
+
+    if(soldCount > 0) {
+      notify(`💰 <b>${L("Оптовая продажа:", "Bulk Sale:")}</b> ${L("успешно продано " + soldCount + " ед. груза с чистой прибылью ", "sold " + soldCount + " units with profit of ")}<b>+${Math.round(totalProfit)}</b> зол.!`, "good");
+    } else {
+      notify(`ℹ ${L("В трюме нет товаров с прибыльной ценой продажи.", "No profitable goods to sell.")}`, "info");
+    }
+  };
+
+  // 2. ОДНОЙ КНОПКОЙ: ЗАПОЛНИТЬ ТРЮМ САМЫМ ВЫГОДНЫМ ТОВАРОМ
+  window.buyBestProfitableCargo = function() {
+    if(typeof load !== "function" || typeof ship !== "function") return;
+    const freeCap = ship().cap - load();
+    if(freeCap <= 0) {
+      notify(`⚠ ${L("Трюм корабля уже полностью заполнен!", "Cargo hold is full!")}`, "info");
+      return;
+    }
+
+    // Поиск товара с максимальной скидкой от базовой цены
+    let bestJ = -1;
+    let bestDiscount = 0;
+
+    GOODS.forEach((g, j) => {
+      if(typeof goodOn === "function" && !goodOn(j)) return;
+      const k = ECON[S.port][j];
+      if(!k || k.s <= 6 * SC) return;
+      const curBuyP = Math.round(priceOf(S.port, j) * (typeof buyMul === "function" ? buyMul() : 1));
+      const discount = (g[1] - curBuyP) / g[1];
+
+      if(discount > bestDiscount) {
+        bestDiscount = discount;
+        bestJ = j;
+      }
+    });
+
+    if(bestJ >= 0 && typeof buy === "function") {
+      const gName = GOODS[bestJ][0];
+      buy(bestJ, freeCap);
+      notify(`📥 <b>${L("Оптовая закупка:", "Bulk Purchase:")}</b> ${L("трюм загружен товаром «" + gName + "» с наибольшей скидкой!", "loaded best discounted goods: «" + gName + "»!")}`, "good");
+    } else {
+      notify(`ℹ ${L("На рынке сейчас нет товаров с привлекательной скидкой.", "No bargain goods available on market.")}`, "info");
+    }
+  };
+
+  // 3. ИНЪЕКЦИЯ ПАНЕЛИ БЫСТРОЙ ТОРГОВЛИ В РЫНОК tabMarket
+  const origTabMarket2 = window.tabMarket;
+  if(typeof origTabMarket2 === "function") {
+    window.tabMarket = function() {
+      let html = origTabMarket2.apply(this, arguments);
+      try {
+        const bulkBar = `<div class="bulk-trade-bar">
+          <span style="font-weight:bold;color:#2b1807">⚡ ${L("Быстрые действия:", "Quick Actions:")}</span>
+          <button onclick="sellAllProfitableCargo()" class="bulk-btn go">💰 ${L("Продать весь прибыльный груз", "Sell All Profitable")}</button>
+          <button onclick="buyBestProfitableCargo()" class="bulk-btn">📥 ${L("Загрузить трюм лучшим товаром", "Load Best Bargain")}</button>
+        </div>`;
+        html = bulkBar + html;
+      } catch(e){}
+      return html;
+    };
+  }
+
+  // 4. КНОПКА КРЕСТИК НА ОКНЕ И ЗАКРЫТИЕ ПО КЛИКУ ВНЕ ОКНА
+  const origRenderWin2 = window.renderWin;
+  if(typeof origRenderWin2 === "function") {
+    window.renderWin = function() {
+      const res = origRenderWin2.apply(this, arguments);
+      try {
+        const win = document.getElementById("win");
+        if(win && !document.getElementById("win-x-btn")) {
+          const xBtn = document.createElement("button");
+          xBtn.id = "win-x-btn";
+          xBtn.className = "win-close-btn";
+          xBtn.innerHTML = "✕";
+          xBtn.title = L("Закрыть окно (Esc)", "Close Window (Esc)");
+          xBtn.onclick = function(e) {
+            e.stopPropagation();
+            if(typeof closeWin === "function") closeWin();
+          };
+          win.appendChild(xBtn);
+        }
+      } catch(e){}
+      return res;
+    };
+  }
+
+  // Закрытие окна по клику на темный фон
+  const winbg = document.getElementById("winbg");
+  if(winbg) {
+    winbg.addEventListener("click", function(e) {
+      if(e.target === winbg && typeof closeWin === "function") {
+        closeWin();
+      }
+    });
+  }
+
+  // 5. КЛАВИАТУРНЫЕ ШОРТКАТЫ ДЛЯ ПК
+  window.addEventListener("keydown", function(e) {
+    if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if(e.code === "Escape") {
+      if(typeof closeWin === "function") closeWin();
+    } else if(e.code === "KeyM" && !e.ctrlKey && !e.metaKey) {
+      if(window.openEcosystemTab) window.openEcosystemTab("market");
+    } else if(e.code === "KeyW" && !e.ctrlKey && !e.metaKey) {
+      if(window.openEcosystemTab) window.openEcosystemTab("co");
+    }
+  });
+
+})();
+</script>
+
 </body></html>
