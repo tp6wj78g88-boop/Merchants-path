@@ -4218,4 +4218,329 @@ window.__take=(j,n)=>{let k=Math.min(n,S.cargo[j]||0);S.cargo[j]-=k;const rest=n
 })();
 </script>
 
+
+<style id="cinema-storybook-style">
+/* ===== КИНЕМАТОГРАФИЧЕСКИЙ И СКАЗОЧНЫЙ СТИЛЬ (Ghibli / Storybook / Film) ===== */
+:root {
+  --ink-color: #2c1b10;
+  --parchment: #f4edd8;
+  --gold-accent: #d4a34b;
+  --cinema-shadow: 0 8px 24px rgba(25, 14, 6, 0.45);
+}
+
+/* Эффект старинной кинопленки и виньетка поверх экрана */
+#cinema-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 100px rgba(44, 27, 12, 0.55), inset 0 0 180px rgba(18, 10, 4, 0.35);
+  background: radial-gradient(circle at center, transparent 65%, rgba(28, 16, 7, 0.4) 100%);
+}
+
+/* Фактура бумаги для игровых окон */
+#win {
+  background: #fbf6e9 !important;
+  color: #2b1c0e !important;
+  border: 3px double #9e7538 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 35px rgba(20, 10, 5, 0.6), 0 0 0 1px #d6ba88 !important;
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif !important;
+}
+
+#whead {
+  background: linear-gradient(180deg, #f1e5cb 0%, #e6d3af 100%) !important;
+  border-bottom: 2px solid #b88e4c !important;
+  border-radius: 11px 11px 0 0 !important;
+  padding: 10px 14px !important;
+  color: #2a1807 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.7) !important;
+}
+
+#wtabs {
+  background: #ecdcb8 !important;
+  border-bottom: 1px solid #c8a86b !important;
+  padding: 4px 8px !important;
+  gap: 4px !important;
+}
+
+/* Кнопки в стиле вырезанных деревянных/бумажных плашек */
+button {
+  font-family: "Palatino Linotype", Georgia, serif !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  border: 1px solid #8e6833 !important;
+  background: linear-gradient(180deg, #faf2de 0%, #ecdcb4 100%) !important;
+  color: #38210e !important;
+  box-shadow: 0 2px 4px rgba(50, 30, 10, 0.2), inset 0 1px 0 rgba(255,255,255,0.8) !important;
+  transition: all 0.15s ease !important;
+  cursor: pointer !important;
+}
+
+button:hover {
+  background: linear-gradient(180deg, #fff7e6 0%, #f5e6c4 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 8px rgba(50, 30, 10, 0.25) !important;
+}
+
+button:active {
+  transform: translateY(1px) !important;
+  box-shadow: 0 1px 2px rgba(50, 30, 10, 0.3), inset 0 2px 4px rgba(0,0,0,0.1) !important;
+}
+
+button.go, button.on {
+  background: linear-gradient(180deg, #4ea359 0%, #32753a 100%) !important;
+  color: #fff !important;
+  border-color: #23552a !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4) !important;
+}
+
+button.tab.on {
+  background: #fbf6e9 !important;
+  border-bottom-color: #fbf6e9 !important;
+  color: #1b0f05 !important;
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.08) !important;
+}
+
+/* Верхняя панель HUD */
+#hud {
+  background: linear-gradient(180deg, rgba(22, 13, 6, 0.88) 0%, rgba(22, 13, 6, 0) 100%) !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+}
+
+#hud h1 {
+  font-family: "Georgia", serif !important;
+  letter-spacing: 0.5px !important;
+  color: #fce2a1 !important;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8) !important;
+}
+
+/* Таблицы рынка и складов в акварельном оформлении */
+table.mkt th {
+  background: #e2cca1 !important;
+  color: #2c1a0b !important;
+  border-bottom: 2px solid #a37c3f !important;
+  padding: 6px 8px !important;
+}
+
+table.mkt td {
+  border-bottom: 1px solid #ebd8b5 !important;
+  color: #2b1c0f !important;
+  padding: 6px 8px !important;
+}
+
+table.mkt tr:nth-child(even) td {
+  background: rgba(235, 216, 181, 0.28) !important;
+}
+
+/* Бортовой журнал */
+#logbox {
+  background: rgba(25, 15, 7, 0.88) !important;
+  border: 1px solid #a67c3b !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important;
+}
+</style>
+
+<div id="cinema-overlay"></div>
+
+<script>
+/* Хук для рисованного кинематографического пост-процессинга карты */
+(function(){
+  if(window.__cinemaGraphicsInjected) return;
+  window.__cinemaGraphicsInjected = true;
+
+  // Добавление акварельных волн-завитков в цикле отрисовки
+  const origDrawScene = window.drawScene;
+  if(typeof origDrawScene === "function") {
+    window.drawScene = function(now) {
+      const r = origDrawScene.apply(this, arguments);
+      try {
+        const cv = document.getElementById("map");
+        if(!cv) return r;
+        const c = cv.getContext("2d");
+        if(!c || typeof V === "undefined" || !V) return r;
+
+        // Рисование декоративной розы ветров и легких акварельных волн в экранных координатах
+        const w = cv.width, h = cv.height;
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+
+        // Рисованные белые гребешки волн (детский сказочный стиль)
+        const t = (now || performance.now()) * 0.001;
+        c.strokeStyle = "rgba(255, 250, 235, 0.12)";
+        c.lineWidth = 1.5;
+        const stepX = 140, stepY = 110;
+        for(let x = 40; x < w; x += stepX) {
+          for(let y = 50; y < h; y += stepY) {
+            const ox = Math.sin(t + y * 0.05) * 8;
+            const oy = Math.cos(t + x * 0.04) * 4;
+            c.beginPath();
+            c.arc(x + ox, y + oy, 12, Math.PI * 1.15, Math.PI * 1.85);
+            c.stroke();
+          }
+        }
+
+        // Кинематографическая рамка каше (2.35:1 анаморфотный дух) на широких экранах
+        if(w / h > 1.85) {
+          c.fillStyle = "rgba(12, 7, 3, 0.18)";
+          const barH = Math.round(h * 0.035);
+          c.fillRect(0, 0, w, barH);
+          c.fillRect(0, h - barH, w, barH);
+        }
+
+        c.restore();
+      } catch(e){}
+      return r;
+    };
+  }
+})();
+</script>
+
+
+<script>
+/* ===== РАСШИРЕННАЯ МОРСКАЯ МУЗЫКА И ЗВУКИ (WEB AUDIO API) ===== */
+(function(){
+  if(window.__maritimeAudioInjected) return;
+  window.__maritimeAudioInjected = true;
+
+  // Мелодический синтезатор старинной лютни / шарманки
+  let musicTimer = null;
+  let isPlayingMusic = false;
+
+  // Ноты пентатоники и старинных морских баллад (D Dorian / A Aeolian)
+  const SCALE = [220.0, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00, 440.0, 523.25];
+  const SHANTY_MELODIES = [
+    [0, 2, 3, 4, 3, 2, 0, 3, 4, 6, 5, 4, 3, 2, 0],
+    [3, 3, 4, 5, 4, 3, 2, 0, 2, 3, 4, 3, 2, 0],
+    [4, 6, 7, 6, 4, 3, 4, 5, 4, 3, 2, 0, 2, 3]
+  ];
+
+  function playLutePluck(freq, time, dur, gainVal) {
+    try {
+      if(!SND || !SND.ctx) return;
+      const ctx = SND.ctx;
+      if(ctx.state === "suspended") ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      // Натуральный теплый тон струны
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, time);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1400, time);
+      filter.frequency.exponentialRampToValueAtTime(300, time + dur);
+
+      const g = gainVal || 0.08;
+      gain.gain.setValueAtTime(g, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(SND.master || ctx.destination);
+
+      osc.start(time);
+      osc.stop(time + dur);
+    } catch(e){}
+  }
+
+  function startMaritimeMusic() {
+    if(isPlayingMusic || !SND || !SND.ctx) return;
+    isPlayingMusic = true;
+
+    let melodyIdx = 0;
+    let noteIdx = 0;
+
+    function step() {
+      if(!isPlayingMusic || !SND || !SND.ctx) return;
+      try {
+        // Играем фоновую музыку при плавании или нахождении в таверне/рынке
+        if(typeof SAIL !== "undefined" && SAIL || (typeof WIN !== "undefined" && WIN.open && (WIN.tab === "tavern" || WIN.tab === "market" || WIN.tab === "hall"))) {
+          const melody = SHANTY_MELODIES[melodyIdx];
+          const note = SCALE[melody[noteIdx] % SCALE.length];
+          const now = SND.ctx.currentTime;
+
+          playLutePluck(note, now, 0.8, 0.05);
+          // Аккомпанирующий глубокий бас на каждую 4-ю ноту
+          if(noteIdx % 4 === 0) {
+            playLutePluck(SCALE[melody[0]] * 0.5, now, 1.4, 0.07);
+          }
+
+          noteIdx++;
+          if(noteIdx >= melody.length) {
+            noteIdx = 0;
+            melodyIdx = (melodyIdx + 1) % SHANTY_MELODIES.length;
+          }
+        }
+      } catch(e){}
+      musicTimer = setTimeout(step, 450 + Math.random() * 80);
+    }
+    step();
+  }
+
+  // Расширенные спецэффекты для новых игровых систем
+  window.sfxExt = {
+    // Звук кризиса / тревожного набата
+    crisisAlarm() {
+      try {
+        if(!SND || !SND.ctx) return;
+        const now = SND.ctx.currentTime;
+        playLutePluck(180, now, 0.6, 0.15);
+        playLutePluck(185, now + 0.12, 0.6, 0.15);
+      } catch(e){}
+    },
+    // Золотой звон сбора прибыли мануфактуры
+    harvestCoins() {
+      try {
+        if(!SND || !SND.ctx) return;
+        if(typeof sfx !== "undefined" && sfx.coin) {
+          sfx.coin();
+          setTimeout(() => sfx.coin(), 120);
+          setTimeout(() => sfx.coin(), 240);
+        }
+      } catch(e){}
+    },
+    // Торжественные фанфары наследования династии
+    successionChime() {
+      try {
+        if(!SND || !SND.ctx) return;
+        const now = SND.ctx.currentTime;
+        [293.66, 369.99, 440.0, 587.33].forEach((f, i) => {
+          playLutePluck(f, now + i * 0.18, 0.9, 0.12);
+        });
+      } catch(e){}
+    }
+  };
+
+  // Перехват сбора мануфактуры и наследника для озвучки
+  const origCollect = window.collectFactoryGold;
+  if(typeof origCollect === "function") {
+    window.collectFactoryGold = function() {
+      if(window.sfxExt) window.sfxExt.harvestCoins();
+      return origCollect.apply(this, arguments);
+    };
+  }
+
+  const origHeir = window.passToHeir;
+  if(typeof origHeir === "function") {
+    window.passToHeir = function() {
+      if(window.sfxExt) window.sfxExt.successionChime();
+      return origHeir.apply(this, arguments);
+    };
+  }
+
+  // Старт музыки при первом взаимодействии пользователя с игрой
+  document.addEventListener("click", function launchAudioOnGesture(){
+    if(typeof audioInit === "function") audioInit();
+    setTimeout(startMaritimeMusic, 1000);
+    document.removeEventListener("click", launchAudioOnGesture);
+  }, { once: true });
+
+})();
+</script>
+
 </body></html>
