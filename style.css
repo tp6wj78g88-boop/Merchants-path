@@ -515,3 +515,10 @@ button:active, .dock-btn:active {
   animation: shipRocking 5s ease-in-out infinite !important;
   transform-origin: bottom center !important;
 }
+
+
+/* ===== Карта города: без кнопок зума, нижние кнопки выше дока ===== */
+.cmhud button[onclick^="cmZoom"]{display:none!important}
+.cmhud[style*="bottom"]{bottom:calc(84px + var(--sab, 0px))!important}
+#citymap{background:#183e52!important;filter:none!important;box-shadow:none!important}
+#citymap canvas#citymapc{border-radius:0!important;box-shadow:none!important}

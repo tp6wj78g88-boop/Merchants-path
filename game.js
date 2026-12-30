@@ -4822,7 +4822,7 @@ window.__take=(j,n)=>{let k=Math.min(n,S.cargo[j]||0);S.cargo[j]-=k;const rest=n
   }
 
   // Запуск постоянного цикла живого города
-  cityAnimFrame = requestAnimationFrame(renderCityLivingOverlay);
+  /* отключено: слой рисовал поверх карты каждый кадр без очистки */
 
   // Стилизация окна города под объемную сказочную диораму
   const cityStyle = document.createElement("style");
@@ -4935,7 +4935,7 @@ window.__take=(j,n)=>{let k=Math.min(n,S.cargo[j]||0);S.cargo[j]-=k;const rest=n
   }
 
   // Включаем отрисовку логистических данных в анимационный цикл города
-  setInterval(renderCityLogisticsHUD, 120);
+  /* отключено: рисовал плашки поверх карты города */
 
 })();
 
