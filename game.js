@@ -5080,3 +5080,143 @@ window.__take=(j,n)=>{let k=Math.min(n,S.cargo[j]||0);S.cargo[j]-=k;const rest=n
   });
 
 })();
+
+
+
+
+/* ===== АКУСТИЧЕСКИЕ ЗВУКОВЫЕ ЭФФЕКТЫ ДЛЯ СКАЗОЧНОЙ ДИОРАМЫ (Web Audio API) ===== */
+(function(){
+  if(window.__storybookSfxInjected) return;
+  window.__storybookSfxInjected = true;
+
+  // 1. Деревянный стук костяшек при нажатии (вместо резкого синтетического бипа)
+  function playWoodClick() {
+    try {
+      if(!SND || !SND.ctx) return;
+      const ctx = SND.ctx;
+      if(ctx.state === "suspended") ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      const now = ctx.currentTime;
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(320 + Math.random()*80, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.04);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(600, now);
+
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(SND.master || ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch(e){}
+  }
+
+  // 2. Шелест разворачиваемого пергамента при открытии окон
+  function playPaperRustle() {
+    try {
+      if(!SND || !SND.ctx) return;
+      const ctx = SND.ctx;
+      if(ctx.state === "suspended") ctx.resume();
+
+      const bufferSize = ctx.sampleRate * 0.12;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1100, ctx.currentTime);
+      filter.Q.setValueAtTime(1.8, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(SND.master || ctx.destination);
+
+      noise.start(ctx.currentTime);
+    } catch(e){}
+  }
+
+  // 3. Скрип гусиного пера по пергаменту
+  function playQuillScratch() {
+    try {
+      if(!SND || !SND.ctx) return;
+      const ctx = SND.ctx;
+      if(ctx.state === "suspended") ctx.resume();
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(2200 + Math.random()*400, now);
+      osc.frequency.linearRampToValueAtTime(1600, now + 0.07);
+
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+
+      osc.connect(gain);
+      gain.connect(SND.master || ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } catch(e){}
+  }
+
+  // Перехват стандартных звуков sfx.click
+  if(typeof sfx !== "undefined") {
+    sfx.click = playWoodClick;
+  }
+
+  // Звук пергамента при вызове окон
+  const origOpenWin = window.openWin;
+  if(typeof origOpenWin === "function") {
+    window.openWin = function() {
+      playPaperRustle();
+      return origOpenWin.apply(this, arguments);
+    };
+  }
+
+  const origRenderWin3 = window.renderWin;
+  if(typeof origRenderWin3 === "function") {
+    window.renderWin = function() {
+      playPaperRustle();
+      return origRenderWin3.apply(this, arguments);
+    };
+  }
+
+  // Звук пера при обучении шпиона или назначении ИИ-политики
+  const origTrainSpy = window.trainSpy;
+  if(typeof origTrainSpy === "function") {
+    window.trainSpy = function() {
+      playQuillScratch();
+      return origTrainSpy.apply(this, arguments);
+    };
+  }
+
+  const origSetPolicy = window.setWarehousePolicy;
+  if(typeof origSetPolicy === "function") {
+    window.setWarehousePolicy = function() {
+      playQuillScratch();
+      return origSetPolicy.apply(this, arguments);
+    };
+  }
+
+})();
