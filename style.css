@@ -1,0 +1,402 @@
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#cdc49c;color:#f1e6c8;font-family:"Palatino Linotype","Book Antiqua",Palatino,"Iowan Old Style",Georgia,serif}
+canvas#map{position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:4px;align-items:center;flex-wrap:nowrap;padding:2px 6px;background:linear-gradient(#1d130ab8,#1d130a00);font-size:12px;pointer-events:none;z-index:5;opacity:.82;transition:opacity .2s}
+#hud:hover{opacity:1}#hud>*{pointer-events:auto}#hud button{padding:2px 5px;font-size:12px;flex:none;white-space:nowrap}.logo{font-size:15px}
+#detail{display:none;position:fixed;top:30px;left:6px;z-index:6;background:#2a1b0fe6;border:1px solid #b88a3c;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;max-width:min(520px,60vw)}
+#toast{position:fixed;left:58px;bottom:8px;max-width:min(520px,52vw);z-index:5;background:#2a1b0fc8;border-radius:6px;padding:4px 8px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .5s}
+#hud h1{margin:0;font-size:16px;color:#e8c36a;text-shadow:0 1px 3px #000}
+#status{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-shadow:0 1px 3px #000}#status>span{flex:none}#hud .logo{flex:none}
+#zoombox{position:fixed;left:8px;bottom:8px;z-index:6;display:flex;flex-direction:column;gap:6px}#zoombox button{width:38px;height:38px;font-size:20px;padding:0;opacity:.9}
+#logbox{position:fixed;left:58px;bottom:8px;width:min(460px,60vw);z-index:7}
+#log{height:150px;overflow:auto;background:#2a1b0ff0;border:1px solid #b88a3c;border-radius:6px;padding:4px;font-size:11px;pointer-events:auto}
+#legend{position:fixed;right:8px;bottom:8px;z-index:6;background:#2a1b0fe6;border-radius:6px;padding:3px 8px;font-size:10px;max-width:46vw;pointer-events:none}
+#legend span{margin-right:8px;white-space:nowrap}#legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;border:1px solid #000}
+button{background:linear-gradient(#9a7232,#64441c);color:#f8ecc8;border:1px solid #d9b66a;border-radius:4px;padding:3px 7px;cursor:pointer;margin:1px;font-family:inherit;font-size:12px}
+button:hover{background:#b88a3a}button.on,button.tab.on{background:#c9962f}button.tab{background:#6b4a26}button.go{background:#4d6b2a}button:disabled{opacity:.4;cursor:default}
+.bad{color:#f88}.good{color:#9f9}.news{color:#e0c890;font-size:12px}.co{color:#ffd37a}.hint{font-size:11px;opacity:.85;margin:4px 0}
+.debt{background:#4a2a2a;border:1px solid #a55;border-radius:6px;padding:6px;margin:4px 0}
+#winbg{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}
+#win{width:min(980px,96vw);height:min(640px,92vh);background:#3a2817;border:2px solid #d9b66a;border-radius:10px;display:flex;flex-direction:column;box-shadow:0 10px 40px #000}
+#whead{padding:8px 12px;border-bottom:1px solid #b88a3c;font-size:13px}
+#wtabs{padding:6px 10px;display:flex;gap:4px;flex-wrap:wrap}
+#wbody{flex:1;overflow:auto;padding:6px 12px;font-size:13px}
+#wfoot{padding:8px 12px;border-top:1px solid #b88a3c;display:flex;gap:6px;align-items:center}
+#wbody h3{font-variant:small-caps;letter-spacing:.5px;margin:10px 0 4px;color:#e8c36a;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:3px;border-bottom:1px solid #6b5030;text-align:left}
+select,input{font-family:inherit}
+#dlg{display:none;position:fixed;inset:0;background:#000b;z-index:60;align-items:center;justify-content:center}
+.dbox{background:#3a2817;border:2px solid #d9b66a;border-radius:10px;padding:16px 20px;max-width:520px;max-height:92vh;overflow:auto}
+#menu{display:none;position:fixed;inset:0;z-index:45;align-items:center;justify-content:center;background:radial-gradient(#4a3320aa,#150d06ee)}
+.mbox{display:flex;flex-direction:column;gap:12px;align-items:stretch;min-width:min(360px,90vw);text-align:center}
+.mtitle{font-variant:small-caps;letter-spacing:3px;font-size:38px;color:#e8c36a;text-shadow:0 2px 8px #000}.msub{opacity:.8;margin-bottom:10px}
+.mbtn{font-size:18px;padding:12px 18px;border-radius:8px;background:#6b4a26}.mbtn.go{background:#4d6b2a}.mbtn:hover{filter:brightness(1.2)}.mlink{background:none;text-decoration:underline;color:#e8d9a8}
+.war{color:#ff9a8a}.hist{color:#d8c9ff}
+.sw{display:inline-block;width:22px;height:22px;border-radius:50%;margin:2px 3px;border:2px solid #fff8;cursor:pointer}.sw:hover{border-color:#fff}
+#start{display:none;position:fixed;inset:0;z-index:40;align-items:center;justify-content:center;background:radial-gradient(#4a3320,#150d06)}
+#sbox{width:min(900px,96vw);max-height:94vh;overflow:auto;background:#3a2817ee;border:2px solid #d9b66a;border-radius:12px;padding:16px 22px}
+#sbox h2{margin:0 0 10px;color:#e8c36a}.srow{margin:10px 0;line-height:2}
+#rotate{display:none;position:fixed;inset:0;background:#1d130a;z-index:99;align-items:center;justify-content:center;flex-direction:column;font-size:20px;text-align:center}
+#rotate .ic{font-size:60px;animation:rot 2s infinite}@keyframes rot{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+
+
+html{-webkit-text-size-adjust:100%}body{overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+canvas#map{width:100%;height:100%;height:100dvh}
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+#hud{padding-top:calc(2px + var(--sat));padding-left:calc(6px + var(--sal));padding-right:calc(6px + var(--sar))}
+#zoombox{left:calc(8px + var(--sal));bottom:calc(8px + var(--sab))}
+#toast,#logbox{left:calc(58px + var(--sal));bottom:calc(8px + var(--sab))}
+#legend{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab))}
+#detail{top:calc(34px + var(--sat));left:calc(6px + var(--sal))}
+#win{width:min(980px,96vw);height:min(640px,92vh);height:min(640px,92dvh)}
+#rotate.skip{display:none!important}#rotate button{margin-top:16px;font-size:16px;padding:10px 18px}
+@media (pointer:coarse){button{min-height:32px;padding:5px 10px}#hud button{min-height:30px;min-width:32px;padding:3px 7px;font-size:13px}#zoombox button{width:48px;height:48px;font-size:24px}.sw{width:30px;height:30px}td,th{padding:5px 3px}select,input{min-height:32px;font-size:14px}.tab{min-height:34px}}
+@media (max-width:900px){#hud{flex-wrap:wrap;gap:3px}#status{flex:1 1 100%;font-size:11px;gap:6px}#hud button{font-size:12px}#logbox{width:min(460px,calc(100vw - 70px))}}
+@media (max-width:820px),(max-height:520px){#win{width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;border-width:0}#winbg{align-items:stretch}.dbox{max-width:100vw!important;width:100vw!important;max-height:100vh;max-height:100dvh;border-radius:0;border-width:0;padding:12px}#sbox{width:100vw;max-height:100vh;max-height:100dvh;border-radius:0;border-width:0;padding:10px 12px}#wtabs{padding:4px 6px;gap:3px}#wbody{padding:4px 8px;font-size:13px;-webkit-overflow-scrolling:touch}table{display:block;overflow-x:auto;white-space:nowrap}.mtitle{font-size:28px}.mbtn{font-size:16px;padding:10px 14px}}
+@media (min-width:1100px) and (min-height:760px){#wbody{font-size:14px}#hud button{font-size:13px}table{font-size:13px}}
+@media (min-width:700px) and (orientation:portrait){#rotate{display:none!important}}
+@media (max-height:420px){#hud{padding-top:calc(1px + var(--sat))}#log{height:90px}}
+#hud{align-items:flex-start}#hbtn{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;margin-left:auto;max-width:62%;pointer-events:auto}#status{max-width:38%}
+@media (max-width:900px){#hud{flex-wrap:nowrap!important}#status{flex:1 1 auto!important;white-space:normal;flex-wrap:wrap;max-width:44%;overflow:visible}#hbtn{max-width:56%}}
+.fl{width:44px;height:28px;margin:2px;border:2px solid #fff6;border-radius:3px;cursor:pointer;vertical-align:middle}.fl.on{border-color:#ffd34d;box-shadow:0 0 6px #ffd34d}
+
+html,body{position:fixed;width:100%;-webkit-touch-callout:none}
+#wbody,#log,#sbox,.dbox{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+@media (pointer:coarse) and (min-width:768px){
+button{min-height:42px;padding:6px 12px;font-size:14px}
+#hud button{min-height:40px;min-width:42px;font-size:15px}
+.tab{min-height:44px;font-size:15px}
+#zoombox button{width:56px;height:56px;font-size:28px}
+input,select,textarea{font-size:16px;min-height:40px}
+#wbody{font-size:15px}table{font-size:14px}td,th{padding:7px 4px}
+.mbtn{min-height:52px}.sw{width:34px;height:34px}.fl{width:56px;height:36px}
+#log{height:180px;font-size:13px}#toast{font-size:14px}#status{font-size:14px}#detail{font-size:14px}#legend{font-size:12px}
+}
+@media (pointer:coarse) and (min-width:1000px){#win{width:min(1120px,96vw);height:min(780px,94vh);height:min(780px,94dvh)}#sbox{width:min(1000px,96vw)}}
+
+
+
+/* ===== КИНЕМАТОГРАФИЧЕСКИЙ И СКАЗОЧНЫЙ СТИЛЬ (Ghibli / Storybook / Film) ===== */
+:root {
+  --ink-color: #2c1b10;
+  --parchment: #f4edd8;
+  --gold-accent: #d4a34b;
+  --cinema-shadow: 0 8px 24px rgba(25, 14, 6, 0.45);
+}
+
+/* Эффект старинной кинопленки и виньетка поверх экрана */
+#cinema-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: inset 0 0 100px rgba(44, 27, 12, 0.55), inset 0 0 180px rgba(18, 10, 4, 0.35);
+  background: radial-gradient(circle at center, transparent 65%, rgba(28, 16, 7, 0.4) 100%);
+}
+
+/* Фактура бумаги для игровых окон */
+#win {
+  background: #fbf6e9 !important;
+  color: #2b1c0e !important;
+  border: 3px double #9e7538 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 35px rgba(20, 10, 5, 0.6), 0 0 0 1px #d6ba88 !important;
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif !important;
+}
+
+#whead {
+  background: linear-gradient(180deg, #f1e5cb 0%, #e6d3af 100%) !important;
+  border-bottom: 2px solid #b88e4c !important;
+  border-radius: 11px 11px 0 0 !important;
+  padding: 10px 14px !important;
+  color: #2a1807 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.7) !important;
+}
+
+#wtabs {
+  background: #ecdcb8 !important;
+  border-bottom: 1px solid #c8a86b !important;
+  padding: 4px 8px !important;
+  gap: 4px !important;
+}
+
+/* Кнопки в стиле вырезанных деревянных/бумажных плашек */
+button {
+  font-family: "Palatino Linotype", Georgia, serif !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  border: 1px solid #8e6833 !important;
+  background: linear-gradient(180deg, #faf2de 0%, #ecdcb4 100%) !important;
+  color: #38210e !important;
+  box-shadow: 0 2px 4px rgba(50, 30, 10, 0.2), inset 0 1px 0 rgba(255,255,255,0.8) !important;
+  transition: all 0.15s ease !important;
+  cursor: pointer !important;
+}
+
+button:hover {
+  background: linear-gradient(180deg, #fff7e6 0%, #f5e6c4 100%) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 8px rgba(50, 30, 10, 0.25) !important;
+}
+
+button:active {
+  transform: translateY(1px) !important;
+  box-shadow: 0 1px 2px rgba(50, 30, 10, 0.3), inset 0 2px 4px rgba(0,0,0,0.1) !important;
+}
+
+button.go, button.on {
+  background: linear-gradient(180deg, #4ea359 0%, #32753a 100%) !important;
+  color: #fff !important;
+  border-color: #23552a !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4) !important;
+}
+
+button.tab.on {
+  background: #fbf6e9 !important;
+  border-bottom-color: #fbf6e9 !important;
+  color: #1b0f05 !important;
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.08) !important;
+}
+
+/* Верхняя панель HUD */
+#hud {
+  background: linear-gradient(180deg, rgba(22, 13, 6, 0.88) 0%, rgba(22, 13, 6, 0) 100%) !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+}
+
+#hud h1 {
+  font-family: "Georgia", serif !important;
+  letter-spacing: 0.5px !important;
+  color: #fce2a1 !important;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8) !important;
+}
+
+/* Таблицы рынка и складов в акварельном оформлении */
+table.mkt th {
+  background: #e2cca1 !important;
+  color: #2c1a0b !important;
+  border-bottom: 2px solid #a37c3f !important;
+  padding: 6px 8px !important;
+}
+
+table.mkt td {
+  border-bottom: 1px solid #ebd8b5 !important;
+  color: #2b1c0f !important;
+  padding: 6px 8px !important;
+}
+
+table.mkt tr:nth-child(even) td {
+  background: rgba(235, 216, 181, 0.28) !important;
+}
+
+/* Бортовой журнал */
+#logbox {
+  background: rgba(25, 15, 7, 0.88) !important;
+  border: 1px solid #a67c3b !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important;
+}
+
+
+
+/* ===== ЕДИНАЯ СИСТЕМА И ИНТУИТИВНЫЙ ИНТЕРФЕЙС ===== */
+#smart-dock {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  background: rgba(26, 16, 8, 0.92);
+  border: 2px solid #b88a3c;
+  border-radius: 30px;
+  padding: 6px 14px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,225,120,0.25);
+  z-index: 100;
+  backdrop-filter: blur(8px);
+  max-width: 96vw;
+  overflow-x: auto;
+}
+
+.dock-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-radius: 20px !important;
+  white-space: nowrap !important;
+  background: linear-gradient(180deg, #fcedc5 0%, #e2c993 100%) !important;
+  color: #2b1807 !important;
+  border: 1px solid #8e6833 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+}
+
+.dock-btn:hover {
+  background: linear-gradient(180deg, #fff7dc 0%, #ecd29b 100%) !important;
+  transform: translateY(-2px) !important;
+}
+
+.dock-badge {
+  background: #c23;
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+
+
+/* ===== УЛУЧШЕННЫЙ UX, АДАПТИВНЫЙ ИНТЕРФЕЙС И КРУПНЫЕ СЕНСОРНЫЕ ЗОНЫ ===== */
+
+/* Фиксация шапки таблицы при скролле */
+table.mkt {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  width: 100% !important;
+}
+
+table.mkt th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 10 !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15) !important;
+}
+
+/* Оптимизированные кнопки покупки/продажи (удобно для пальцев) */
+table.mkt td button {
+  padding: 5px 8px !important;
+  margin: 1px 2px !important;
+  font-size: 12px !important;
+  min-width: 32px !important;
+  min-height: 30px !important;
+  touch-action: manipulation !important;
+}
+
+/* Панель быстрой оптовой торговли */
+.bulk-trade-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: rgba(220, 180, 100, 0.15);
+  border: 1px dashed #b88a3c;
+  border-radius: 8px;
+  align-items: center;
+}
+
+.bulk-btn {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  font-weight: bold !important;
+  border-radius: 6px !important;
+}
+
+/* Комфортный скролл окон */
+#wbody {
+  -webkit-overflow-scrolling: touch !important;
+  scroll-behavior: smooth !important;
+  padding: 10px 14px !important;
+}
+
+/* Кнопка быстрого закрытия окна крестиком в углу */
+.win-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50% !important;
+  background: rgba(180, 40, 30, 0.85) !important;
+  color: #fff !important;
+  border: 1px solid #ff9999 !important;
+  font-size: 16px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer !important;
+  z-index: 20;
+}
+.win-close-btn:hover {
+  background: rgba(220, 40, 30, 1) !important;
+  transform: scale(1.08) !important;
+}
+
+
+/* ===== ПАЛИТРА ДИОРАМЫ И СКАЗОЧНОЙ ИЛЛЮСТРАЦИИ (GHIBLI & STORYBOOK) ===== */
+:root {
+  --terracotta: #c25a3a;
+  --terracotta-dark: #8c3218;
+  --parchment-light: #fbf5e8;
+  --parchment-dark: #eedebc;
+  --wood-brown: #5c3417;
+  --wood-dark: #3b1d07;
+  --sea-blue: #1c526b;
+  --sea-deep: #103242;
+  --amber-light: #ffd26a;
+  --brass-gold: #d4a34b;
+  --ink-black: #2a1a0c;
+  --cinema-vignette: radial-gradient(circle at center, transparent 60%, rgba(35, 18, 7, 0.45) 100%);
+}
+
+/* Общий стиль страницы */
+html, body {
+  background: var(--parchment-dark) !important;
+  color: var(--ink-black) !important;
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif !important;
+}
+
+/* Игровое окно в стиле резной деревянной шкатулки с пергаментным свитком */
+#win {
+  background: var(--parchment-light) !important;
+  color: var(--ink-black) !important;
+  border: 3px solid var(--wood-brown) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 16px 45px rgba(25, 12, 4, 0.65), 0 0 0 2px var(--brass-gold) !important;
+}
+
+#whead {
+  background: linear-gradient(180deg, #eeddbb 0%, #debfa0 100%) !important;
+  border-bottom: 2px solid var(--wood-brown) !important;
+  color: var(--wood-dark) !important;
+}
+
+#wtabs {
+  background: #e6d3af !important;
+  border-bottom: 1px solid var(--brass-gold) !important;
+}
+
+/* Кнопки в стиле деревянных и бронзовых фишек */
+button {
+  border-radius: 8px !important;
+  border: 1px solid var(--wood-brown) !important;
+  background: linear-gradient(180deg, #fffaf0 0%, #ebd4aa 100%) !important;
+  color: var(--wood-dark) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 5px rgba(45, 20, 6, 0.25), inset 0 1px 0 rgba(255,255,255,0.8) !important;
+  transition: all 0.12s ease !important;
+}
+
+button:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #f4dfbe 100%) !important;
+  transform: translateY(-1px) !important;
+}
+
+button.go, button.on {
+  background: linear-gradient(180deg, #4f9e53 0%, #2f6932 100%) !important;
+  border-color: #1f4722 !important;
+  color: #fff !important;
+}
+
+/* Терракотовый акцент для важных предупреждений и кризисов */
+.bad, .dock-badge {
+  background: var(--terracotta) !important;
+  color: #fff !important;
+  border-radius: 6px !important;
+}
